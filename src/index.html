@@ -117,7 +117,6 @@
 </div>
 
 <script type="module">
-  // We import clean functions directly from your blockchain runner module
   import { 
     connectWallet, 
     mintTicket, 
@@ -127,6 +126,38 @@
 
   const statusDiv = document.getElementById("status");
 
+  // Clear all input elements explicitly
+  function clearAllFormInputs() {
+    document.getElementById("mintTo").value = "";
+    document.getElementById("mintEventId").value = "";
+    document.getElementById("mintPrice").value = "";
+
+    document.getElementById("listTokenId").value = "";
+    document.getElementById("listPrice").value = "";
+
+    document.getElementById("buyTokenId").value = "";
+    document.getElementById("buyPrice").value = "";
+    
+    console.log("Dashboard input views cleared.");
+  }
+
+  // Monitor live MetaMask profile switching
+  if (window.ethereum) {
+    window.ethereum.on('accountsChanged', function (accounts) {
+      if (accounts.length > 0) {
+        statusDiv.innerText = `Wallet Status: Connected to ${accounts[0]}`;
+        statusDiv.style.background = "#e8f8f5";
+        statusDiv.style.borderLeftColor = "#2ecc71";
+      } else {
+        statusDiv.innerText = "Wallet Status: Not Connected";
+        statusDiv.style.background = "#e8f4fd";
+        statusDiv.style.borderLeftColor = "#3498db";
+      }
+      // Wipe the entries clean when swapping profiles
+      clearAllFormInputs();
+    });
+  }
+
   // Hook Up Connect Wallet Button
   document.getElementById("connectWalletBtn").addEventListener("click", async () => {
     try {
@@ -135,56 +166,92 @@
       statusDiv.style.background = "#e8f8f5";
       statusDiv.style.borderLeftColor = "#2ecc71";
     } catch (err) {
-      alert(err.message);
+      alert("Wallet Connection Error: " + err.message);
     }
   });
 
   // Hook Up Minting Button
   document.getElementById("mintTicketBtn").addEventListener("click", async () => {
-    const to = document.getElementById("mintTo").value;
-    const eventId = document.getElementById("mintEventId").value;
-    const price = document.getElementById("mintPrice").value;
+    const to = document.getElementById("mintTo").value.trim();
+    const eventIdRaw = document.getElementById("mintEventId").value;
+    const price = document.getElementById("mintPrice").value.trim();
     
+    if (!to || !eventIdRaw || !price) {
+      alert("Error: All fields must be filled out before minting!");
+      return;
+    }
+
+    const eventId = parseInt(eventIdRaw);
+    if (isNaN(eventId)) {
+      alert("Error: Event ID must be a valid number!");
+      return;
+    }
+
     try {
       statusDiv.innerText = "Processing mint transaction...";
       await mintTicket(to, eventId, price);
       statusDiv.innerText = "Ticket minted successfully!";
       alert("Success! Ticket Asset minted.");
+      clearAllFormInputs();
     } catch (err) {
       statusDiv.innerText = "Transaction error occurred.";
-      alert("Error: " + err.message);
+      alert("Minting Failed: " + err.message);
     }
   });
 
   // Hook Up Secondary Listing Button
   document.getElementById("listTicketBtn").addEventListener("click", async () => {
-    const tokenId = document.getElementById("listTokenId").value;
-    const price = document.getElementById("listPrice").value;
+    const tokenIdRaw = document.getElementById("listTokenId").value;
+    const price = document.getElementById("listPrice").value.trim();
+    
+    if (!tokenIdRaw || !price) {
+      alert("Error: All fields must be filled out before listing!");
+      return;
+    }
+
+    const tokenId = parseInt(tokenIdRaw);
+    if (isNaN(tokenId)) {
+      alert("Error: Token ID must be a valid number!");
+      return;
+    }
     
     try {
       statusDiv.innerText = "Processing listing transaction...";
       await listTicketForResale(tokenId, price);
       statusDiv.innerText = "Ticket listed for marketplace resale.";
       alert("Success! Ticket listed.");
+      clearAllFormInputs();
     } catch (err) {
       statusDiv.innerText = "Transaction error occurred.";
-      alert("Error: " + err.message);
+      alert("Listing Failed: " + err.message);
     }
   });
 
   // Hook Up Secondary Purchase Button
   document.getElementById("buyTicketBtn").addEventListener("click", async () => {
-    const tokenId = document.getElementById("buyTokenId").value;
-    const price = document.getElementById("buyPrice").value;
+    const tokenIdRaw = document.getElementById("buyTokenId").value;
+    const price = document.getElementById("buyPrice").value.trim();
+    
+    if (!tokenIdRaw || !price) {
+      alert("Error: All fields must be filled out before purchasing!");
+      return;
+    }
+
+    const tokenId = parseInt(tokenIdRaw);
+    if (isNaN(tokenId)) {
+      alert("Error: Token ID must be a valid number!");
+      return;
+    }
     
     try {
       statusDiv.innerText = "Processing secondary purchase transfer...";
       await purchaseSecondaryTicket(tokenId, price);
       statusDiv.innerText = "Purchase complete! Ownership transferred.";
       alert("Success! Ticket bought.");
+      clearAllFormInputs();
     } catch (err) {
       statusDiv.innerText = "Transaction error occurred.";
-      alert("Error: " + err.message);
+      alert("Purchase Failed: " + err.message);
     }
   });
 </script>
